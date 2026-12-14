@@ -194,12 +194,12 @@ speaks standard OpenID Connect and expects:</p>
 <tr>
 <td>Redirect URI</td>
 <td>
-<code>https://&lt;admin host&gt;/dex/callback</code>, registered exactly</td>
+<code>https://&lt;admin-host&gt;/dex/callback</code>, registered exactly</td>
 </tr>
 <tr>
 <td>Scopes requested</td>
 <td>
-<code>openid profile email offline_access</code>, nothing else</td>
+<code>openid profile email offline_access</code>, plus any scope recorded with the operator as an extra scope (none by default)</td>
 </tr>
 <tr>
 <td>
@@ -207,9 +207,8 @@ speaks standard OpenID Connect and expects:</p>
 <td>The user's email address</td>
 </tr>
 <tr>
-<td>
-<code>roles</code> claim</td>
-<td>The user's platform role values, <code>platform-admin</code> or <code>platform-viewer</code> (or the names you choose, recorded with the operator), present in the ID token without any other scope</td>
+<td>Roles claim</td>
+<td>The user's platform role values, <code>platform-admin</code> or <code>platform-viewer</code> (or the names you choose, recorded with the operator), present in the ID token. The claim is named <code>roles</code> unless you record another name, and it is present without any other scope unless you record the scope that includes it</td>
 </tr>
 <tr>
 <td><code>prompt=login</code></td>
@@ -242,11 +241,14 @@ answer is: <em>sign users in, and receive the platform group they belong to.</em
 administrator holding both the application and the API Access Management
 administrator roles. Creating the claim and the access policy on an
 authorization server needs the latter.</p>
-<p><strong>Licensing.</strong> The <code>roles</code> claim lives on a <strong>custom authorization server</strong>,
-which requires Okta <strong>API Access Management</strong>. Okta's default organization
-authorization server cannot carry it: there, group claims reach the token
-only when the sign-in asks for a <code>groups</code> scope, which the platform never
-asks for.</p>
+<p><strong>Licensing.</strong> The roles claim lives on a <strong>custom authorization server</strong>,
+which requires Okta <strong>API Access Management</strong>. The server named <code>default</code>,
+which Okta creates with API Access Management, is a custom authorization
+server too: an organization that has it can follow this guide. Only the
+organization authorization server (issuer <code>https://&lt;org&gt;.okta.com</code>, with no
+<code>/oauth2/...</code> path) cannot carry the claim: there, group claims reach the
+token only when the sign-in asks for a <code>groups</code> scope, which the platform
+never asks for.</p>
 <p><strong>Usernames.</strong> The platform reads each person's email from
 <code>preferred_username</code>, which Okta fills with the Okta username. Okta
 usernames are email addresses by default; if your organization changed that,
@@ -269,7 +271,7 @@ network and <code>route/nat</code> reaches Okta through a NAT gateway; with
 <tbody>
 <tr>
 <td>Admin host</td>
-<td>The host name your administrators use to reach the platform, given by the operator. Appears below as <code>&lt;admin host&gt;</code>.</td>
+<td>The host name your administrators use to reach the platform, given by the operator. Appears below as <code>&lt;admin-host&gt;</code>.</td>
 </tr>
 <tr>
 <td>Platform administrators</td>
@@ -290,7 +292,7 @@ Application</strong>. Next.</li>
 Token</strong>. Leave every other grant cleared.</li>
 <li>
 <strong>Sign-in redirect URIs:</strong> remove the example and enter
-<code>https://&lt;admin host&gt;/dex/callback</code> — exactly, with your admin hostname.
+<code>https://&lt;admin-host&gt;/dex/callback</code> — exactly, with your admin hostname.
 <strong>Sign-out redirect URIs:</strong> remove the example; none is needed.</li>
 <li>
 <strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and leave the
@@ -320,6 +322,10 @@ Assign to Groups.</strong></li>
 </ol>
 <p>Only people in an assigned group can sign in. Everyone else gets Okta's
 "not assigned to this application" page.</p>
+<p>The application's authentication policy (its <strong>Sign On</strong> tab, <strong>User
+authentication</strong>) applies to every platform sign-in. Each administrator
+needs the factors it asks for, for example Okta Verify, set up on their
+Okta account before their first platform sign-in.</p>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 4 — Choose the authorization server</h2><a id="platform-step-4--choose-the-authorization-server" class="anchor" aria-label="Permalink: Step 4 — Choose the authorization server" href="#platform-step-4--choose-the-authorization-server"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p><strong>Security → API → Authorization Servers.</strong></p>
@@ -336,7 +342,22 @@ issuer URL the operator needs. If your organization uses a custom domain,
 the Issuer setting decides which address appears there; use the address the
 Settings tab shows, exactly.</p>
 <hr>
-<div class="markdown-heading"><h2 class="heading-element">Step 5 — Add the <code>roles</code> claim</h2><a id="platform-step-5--add-the-roles-claim" class="anchor" aria-label="Permalink: Step 5 — Add the roles claim" href="#platform-step-5--add-the-roles-claim"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<div class="markdown-heading"><h2 class="heading-element">Step 5 — Add the roles claim</h2><a id="platform-step-5--add-the-roles-claim" class="anchor" aria-label="Permalink: Step 5 — Add the roles claim" href="#platform-step-5--add-the-roles-claim"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Choose one of two forms:</p>
+<ul>
+<li>
+<strong>A. Included with any scope</strong> — a server used only by this application,
+such as a new <code>CTERA platform</code> server from Step 4. The claim is named
+<code>roles</code> and nothing else is needed.</li>
+<li>
+<strong>B. Included only with its own scope</strong> — a server shared by other
+applications, such as <code>default</code>. A claim included with any scope would
+reach the tokens of every application on the server; this form keeps it
+in the platform's tokens only, because only the platform requests its
+scope. First add the scope: <strong>Scopes → Add Scope</strong>, name <code>ctera_roles</code>
+(any name), leave the other fields at their defaults, Create. Then add the
+claim as in the table, with the two changes listed after it.</li>
+</ul>
 <p>On the authorization server: <strong>Claims → Add Claim.</strong></p>
 <table>
 <thead>
@@ -374,6 +395,8 @@ Settings tab shows, exactly.</p>
 <p>The filter expression:</p>
 <pre><code>^platform-(admin|viewer)$
 </code></pre>
+<p>For form B, change two fields: <strong>Name</strong> <code>ctera_roles</code> (any name), and
+<strong>Include in</strong> <strong>The following scopes</strong>, with the scope you added.</p>
 <p>Create. If you named the groups differently in Step 2, the expression
 matches your names. The filter is what keeps your other groups out of the token —
 never set it to match everything.</p>
@@ -393,7 +416,7 @@ scope.</li>
 <strong>User is:</strong> Any user assigned the app.</li>
 <li>
 <strong>Scopes requested:</strong> Any scopes (or exactly <code>openid</code>, <code>profile</code>,
-<code>email</code>, <code>offline_access</code>).</li>
+<code>email</code>, <code>offline_access</code>, and for form B the scope from Step 5).</li>
 <li>Token lifetimes: Okta's defaults suit the platform. A refresh token
 that is not used for its idle lifetime simply makes the person sign in
 again.</li>
@@ -432,8 +455,7 @@ no CTERA software.</p>
 <tr>
 <td>Scopes</td>
 <td>
-<code>openid</code>, <code>profile</code>, <code>email</code>, <code>offline_access</code>
-</td>
+<code>openid</code>, <code>profile</code>, <code>email</code>, <code>offline_access</code>, and for form B the scope from Step 5</td>
 </tr>
 </tbody>
 </table>
@@ -447,7 +469,8 @@ no CTERA software.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>roles</code></td>
+<td>
+<code>roles</code> (form B: your claim's name)</td>
 <td>
 <code>["platform-admin"]</code> — the claim and the group work</td>
 </tr>
@@ -470,9 +493,16 @@ no CTERA software.</p>
 </tr>
 </tbody>
 </table>
-<p>If <code>roles</code> is missing, check the claim (Step 5: ID Token, Always, the
-filter) and the person's group membership (Step 2). If the preview names a
-policy error, check Step 6.</p>
+<p>If the claim is missing, check it (Step 5: ID Token, Always, the filter,
+and for form B the scope in both the claim and the preview) and the
+person's group membership (Step 2). If the preview names a policy error,
+check Step 6. For form B, preview once without the scope too: the claim
+must then be absent.</p>
+<p>Once the operator has connected the site, sign in once as a
+<code>platform-admin</code> member and once as a <code>platform-viewer</code> member, each in its
+own private browser window: a browser already signed in to Okta signs in
+as that account. The operator's installation guide names the page and
+what each role shows.</p>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">What to send to the operator</h2><a id="platform-what-to-send-to-the-operator" class="anchor" aria-label="Permalink: What to send to the operator" href="#platform-what-to-send-to-the-operator"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <table>
@@ -498,6 +528,11 @@ policy error, check Step 6.</p>
 <td>Group names</td>
 <td>
 <code>platform-admin</code> and <code>platform-viewer</code>, or the names you chose</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Claim name and scope</td>
+<td>Form B only (Step 5): the claim's name and the scope that includes it, for example <code>ctera_roles</code> and <code>ctera_roles</code>. The operator gives them to <code>cteraops</code> as the claim that carries the platform roles and the scopes that include it</td>
 <td>No</td>
 </tr>
 <tr>
@@ -615,14 +650,18 @@ with Okta's published file for your cell.</li>
 <tbody>
 <tr>
 <td>"User is not assigned to the client application"</td>
-<td>The person is in neither assigned group</td>
-<td>Add them to <code>platform-admin</code> or <code>platform-viewer</code> (Step 2), and check Step 3</td>
+<td>The person is in neither assigned group, or the browser is already signed in to Okta as another account</td>
+<td>Add them to <code>platform-admin</code> or <code>platform-viewer</code> (Step 2), and check Step 3. Sign in from a private browser window</td>
+</tr>
+<tr>
+<td>Okta asks for a factor the person cannot give (for example a passkey)</td>
+<td>The application's authentication policy asks for factors the person has not set up</td>
+<td>The person sets up a factor the policy accepts, such as Okta Verify, or you choose the policy that fits (Step 3)</td>
 </tr>
 <tr>
 <td>Sign-in succeeds but the platform shows no permissions</td>
-<td>
-<code>roles</code> did not reach the ID token</td>
-<td>Check with Step 7: the claim must be ID Token, Always, Any scope, and its filter must match the group names</td>
+<td>The roles claim did not reach the ID token</td>
+<td>Check with Step 7: the claim must be ID Token, Always, with the scope setting of its form (Step 5), and its filter must match the group names. For form B, check that the operator gave <code>cteraops</code> the claim name and the scope</td>
 </tr>
 <tr>
 <td>"Policy evaluation failed for this request"</td>
