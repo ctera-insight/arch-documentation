@@ -690,6 +690,7 @@ asks for those (Step 5.3 and Step 6.1).
 | Admin hostname, user hostname | The two host names from Part 0: two different names, no `https://`, no port. **They cannot be changed after the install.** |
 | AI endpoint (asked unless the AI route is `none`) | The https address of your AI endpoint |
 | Identity provider issuer and client ID (asked unless the identity-provider route is `none`) | Your sign-in application's own issuer, as your identity provider shows it, and its client id. With Microsoft Entra the issuer has the form `https://login.microsoftonline.com/<your directory id>/v2.0`. With Okta it is the **authorization server's** issuer, `https://<org>.okta.com/oauth2/<id>`, **not** `https://<org>.okta.com`: the organization address cannot carry the roles claim, and `check-account` fails it. |
+| The claim that carries the platform roles, and the scopes that include it (asked when the site does not sign in with Microsoft Entra ID) | The ID-token claim your identity provider puts the role values in, and the scopes the platform must request for it. Enter keeps `roles` and no scope. With Okta, the claim and scope from the identity team's handover (the Okta guide, "What to send to the operator"): `roles` and no scope for form A, for example `ctera_roles` and `ctera_roles` for form B. |
 | Admin and viewer groups and users | Who is a platform admin and who is a viewer: the group values your identity provider sends (with Microsoft Entra, the application roles; with Okta, the groups claim of the authorization server) and user emails. At least one admin. |
 | Do you supply your own certificate | `yes` when you bring a TLS certificate for the two host names; then the path of the **CA bundle** (`cert-prepared\ca-bundle.pem` from Step 1.3): the **self-signed root** that anchors the chain, **required even when a public authority issued the certificate**, because the platform's own components trust only the platform's bundle plus this one, never the system store ([certificates.md](certificates.md)). The file holds certificates only: a file that also holds a private key is refused. |
 | Will the site run Content Services tenants (asked unless the identity-provider route is `none`) | `no`, unless you run them; with `yes`, the issuer of the identity provider those users sign in with |
@@ -1398,7 +1399,24 @@ sso:
 | `sso.roleMappings` | Who is a platform admin or viewer. `groups` are the values your identity provider sends (with Microsoft Entra, the application roles); `platform-admin` must not be empty. |
 | `sso.gatewayCert` | `customer` when you supply your own certificate in the intake; leave the line out to use a certificate the platform issues |
 | `sso.caBundle` | **Required with `gatewayCert: customer`**, public authority or private: the self-signed root of the chain, `cert-prepared/ca-bundle.pem`. Without it the platform's own components cannot trust the gateway's certificate and Dashboards, the workflows server and the gateway gate fail. |
-| `sso.connector` | Your identity provider. Leave the block out when the route to the identity provider is `none`; the site then signs in with its own password database, and `cteraops sso apply` adds the identity provider later ([Step 6.5](#step-65--add-the-identity-provider-later)). |
+| `sso.connector` | Your identity provider. Leave the block out when the route to the identity provider is `none`; the site then signs in with its own password database, and `cteraops sso apply` adds the identity provider later ([Step 6.5](#step-65--add-the-identity-provider-later)). The three `claims` lines are the same for every identity provider. With Okta the issuer is the authorization server's, and an Okta roles claim of its own scope (form B) changes `groups` and adds `extraScopes`, as in the block below. |
+
+An Okta connector, form B (a roles claim named `ctera_roles`, included on
+its own scope `ctera_roles`); for form A leave out `extraScopes` and keep
+`groups: roles`:
+
+```yaml
+  connector:
+    type: oidc
+    issuer: https://<your org>.okta.com/oauth2/<authorization server id>
+    clientID: "<the sign-in application's client id>"
+    claims:
+      email: preferred_username
+      groups: ctera_roles
+      emailVerified: none
+    extraScopes:
+      - ctera_roles
+```
 | `contentServices.signIn` | Add it only when the site runs Content Services tenants: the issuer of the identity provider those users sign in with |
 
 Do not put anything the infrastructure decides in this file (region,
@@ -1752,7 +1770,10 @@ cteraops sso apply
 ```
 
 It asks the questions `init` asks (Microsoft Entra ID or not, the issuer,
-the client ID), writes them into `customer-config.yaml` (the previous file
+the client ID, and without Microsoft Entra ID the claim that carries the
+platform roles and the scopes that include it: Enter keeps `roles` and no
+scope; an Okta form B answers its claim and scope, for example
+`ctera_roles` and `ctera_roles`), writes them into `customer-config.yaml` (the previous file
 stays as `customer-config.yaml.bak`), shows the plan, asks the client secret
 (nothing is shown) and asks you to type `sso`. The secret is tested against
 the identity provider from the cluster before anything changes; then the
@@ -1760,8 +1781,21 @@ sign-on service restarts with it. Your identity provider must send, as
 groups, exactly the role group values answered at install (by default
 `platform-admin` and `platform-viewer`). `apply` needs a terminal.
 
-**Check:** `cteraops verify-admin`, a sign-in through the identity
-provider, and a sign-in as `admin@ctera.local`.
+**Check:** `cteraops verify-admin`, then sign in once as an admin and once
+as a viewer, each in its own private browser window (a browser already
+signed in to the identity provider signs in as that account):
+
+1. Open `https://<admin host>/grafana` and choose **Sign in with Single
+   sign-on**. The identity provider's sign-in page opens; sign in as the
+   person.
+2. Open the profile (`https://<admin host>/grafana/profile`). An admin
+   shows the role **Admin**, a viewer **Viewer**.
+3. In a third window, sign in at `https://<admin host>/grafana` with the
+   login form as `admin@ctera.local`: the emergency administrator keeps
+   working.
+
+A person in neither role group is refused. The errors and their causes
+are in the Troubleshooting table.
 
 `cteraops sso status` shows what the site runs and whether the sign-on
 service's link to the connector's secret is as the platform wrote it;
@@ -2061,6 +2095,9 @@ above. The platform reverts it.
 | `verify-admin`: `no answer at all (a timeout)` | Packets are dropped: the load balancer's security group does not admit the range your traffic arrives from (a VPN may translate it), or there is no route. The message prints the ranges the site admits and this machine's source address. |
 | `verify-admin`: `the address answered and refused the connection` | The route and the security group are fine; the load balancer's listener on 443 or its targets are not (check target health). |
 | `https://<org>.okta.com is the Okta organization's address` | The issuer must be the authorization server's, `https://<org>.okta.com/oauth2/<id>`. |
+| The sign-on service shows `Failed to authenticate: missing "email_verified" claim` | The connector in `customer-config.yaml` lacks `emailVerified: none` (a connector written by hand). Run `cteraops sso apply`, which adds the missing claims, and press Enter at each question. |
+| Okta shows `User is not assigned to the client application` | The person is in neither role group assigned to the application in Okta, or the browser is already signed in to Okta as another account. Sign in from a private window; otherwise the identity team assigns the group (the Okta guide, Step 2). |
+| The sign-in succeeds but Grafana refuses it, or the person has no rights | The roles claim did not reach the ID token, or the connector names another claim. Check the token with Okta's Token Preview (the Okta guide, Step 7), and that `claims.groups` and `extraScopes` of `sso.connector` in `customer-config.yaml` are the claim and scope the identity team sent; correct them with `cteraops sso apply`. |
 | `ERROR: tenant <tenant> is new: name its applications with --apps` | Add `--apps insightai` (Step 7.1). |
 | `ERROR: tenant <tenant> is new: name how many files and folders it is expected to hold with --filesystem-elements N` | Add `--filesystem-elements <count>` with the customer's estimate (Step 7.1). Nothing was delivered. |
 | `WARNING: this site's infrastructure declares no route for the AI services` | The site has no Bedrock and no AI endpoint door. Add the route, or tell the customer the AI features are off ([aws-govcloud-ai.md](aws-govcloud-ai.md)). |
