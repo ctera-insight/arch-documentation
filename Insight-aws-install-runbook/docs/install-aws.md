@@ -1400,6 +1400,7 @@ sso:
 | `sso.gatewayCert` | `customer` when you supply your own certificate in the intake; leave the line out to use a certificate the platform issues |
 | `sso.caBundle` | **Required with `gatewayCert: customer`**, public authority or private: the self-signed root of the chain, `cert-prepared/ca-bundle.pem`. Without it the platform's own components cannot trust the gateway's certificate and Dashboards, the workflows server and the gateway gate fail. |
 | `sso.connector` | Your identity provider. Leave the block out when the route to the identity provider is `none`; the site then signs in with its own password database, and `cteraops sso apply` adds the identity provider later ([Step 6.5](#step-65--add-the-identity-provider-later)). The three `claims` lines are the same for every identity provider. With Okta the issuer is the authorization server's, and an Okta roles claim of its own scope (form B) changes `groups` and adds `extraScopes`, as in the block below. |
+| `contentServices.signIn` | Add it only when the site runs Content Services tenants: the issuer of the identity provider those users sign in with |
 
 An Okta connector, form B (a roles claim named `ctera_roles`, included on
 its own scope `ctera_roles`); for form A leave out `extraScopes` and keep
@@ -1417,7 +1418,6 @@ its own scope `ctera_roles`); for form A leave out `extraScopes` and keep
     extraScopes:
       - ctera_roles
 ```
-| `contentServices.signIn` | Add it only when the site runs Content Services tenants: the issuer of the identity provider those users sign in with |
 
 Do not put anything the infrastructure decides in this file (region,
 account, role ARNs, registry host, ranges). `up` takes those from the
