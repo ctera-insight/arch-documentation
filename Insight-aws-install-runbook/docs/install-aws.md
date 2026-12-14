@@ -1771,8 +1771,8 @@ cteraops sso apply
 
 It asks the questions `init` asks (Microsoft Entra ID or not, the issuer,
 the client ID, and without Microsoft Entra ID the claim that carries the
-platform roles and the scopes that include it: Enter keeps `roles` and no
-scope; an Okta form B answers its claim and scope, for example
+platform roles and the scopes that include it: Enter keeps the site's
+current answers, and `none` takes the scopes away; an Okta form B answers its claim and scope, for example
 `ctera_roles` and `ctera_roles`), writes them into `customer-config.yaml` (the previous file
 stays as `customer-config.yaml.bak`), shows the plan, asks the client secret
 (nothing is shown) and asks you to type `sso`. The secret is tested against
