@@ -1790,9 +1790,11 @@ signed in to the identity provider signs in as that account):
    person.
 2. Open the profile (`https://<admin host>/grafana/profile`). An admin
    shows the role **Admin**, a viewer **Viewer**.
-3. In a third window, sign in at `https://<admin host>/grafana` with the
-   login form as `admin@ctera.local`: the emergency administrator keeps
-   working.
+3. In a third window, open `https://<admin host>/grafana`, choose **Sign in
+   with Single sign-on**, and on the sign-on page choose the password
+   sign-in instead of the identity provider: `admin@ctera.local` with its
+   password. The profile shows **Admin**: the emergency administrator
+   keeps working.
 
 A person in neither role group is refused. The errors and their causes
 are in the Troubleshooting table.
