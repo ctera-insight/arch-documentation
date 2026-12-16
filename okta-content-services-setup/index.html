@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<!-- Generated from ctera-insight/release-bundle-service:okta-cs-admin-setup.md
+     Markdown SHA-256: 2163873d3c601f4ce2a1c7bd5bf856a0c42074869c5678ffc72fb39955cdd11b -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Okta Setup for Content Services</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --panel: #f6f8fa; --accent: #0969da; --tag: #ddf4ff; --tag-fg: #0550ae;
+    --code-bg: #f6f8fa; --ok: #1a7f37;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --border: #3d444d;
+      --panel: #151b23; --accent: #4493f8; --tag: #12263f; --tag-fg: #79c0ff;
+      --code-bg: #151b23; --ok: #3fb950;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 24px 18px;
+    border-right: 1px solid var(--border); background: var(--panel); font-size: 14px; }
+  nav.toc h2 { font-size: 15px; margin: 0 0 4px; }
+  nav.toc .updated { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+  nav.toc > ol { list-style: none; padding: 0; margin: 0; }
+  nav.toc > ol > li { margin-bottom: 18px; }
+  nav.toc > ol > li > a { font-weight: 600; }
+  nav.toc .toc-sub { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
+  nav.toc ol ol { padding-left: 16px; margin: 4px 0 0; }
+  nav.toc ol ol li { margin: 3px 0; }
+  main { padding: 32px 48px 80px; max-width: 1100px; }
+  .intro { padding: 16px 20px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); margin-bottom: 32px; }
+  .intro h1 { margin: 0 0 8px; font-size: 28px; }
+  .intro p { margin: 6px 0; }
+  section.part { margin-bottom: 64px; }
+  .part-tag { display: inline-block; background: var(--tag); color: var(--tag-fg);
+    font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 12px; margin-bottom: 8px; }
+  .markdown-heading { position: relative; }
+  .markdown-heading .anchor { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+  h1, h2, h3 { line-height: 1.25; }
+  section.part h1 { font-size: 30px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-top: 0; }
+  section.part h2 { font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 36px; }
+  section.part h3 { font-size: 18px; margin-top: 28px; }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+  table { border-collapse: collapse; display: block; overflow-x: auto; margin: 12px 0 16px; }
+  th, td { border: 1px solid var(--border); padding: 6px 12px; vertical-align: top; text-align: left; }
+  th { background: var(--panel); }
+  tr:nth-child(2n) td { background: color-mix(in srgb, var(--panel) 50%, transparent); }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 85%; background: var(--code-bg); padding: 2px 5px; border-radius: 4px;
+    border: 1px solid var(--border); overflow-wrap: anywhere; }
+  .code-wrap { position: relative; margin: 12px 0 16px; }
+  pre { margin: 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
+  pre code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  .highlight { margin: 0; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 4px 10px;
+    border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg);
+    cursor: pointer; opacity: .85; }
+  .copy-btn:hover { opacity: 1; border-color: var(--accent); }
+  .copy-btn.done { color: var(--ok); border-color: var(--ok); }
+  code.copyable { cursor: copy; }
+  code.copyable:hover { border-color: var(--accent); }
+  code.copied { border-color: var(--ok); color: var(--ok); }
+  code.copied::after { content: " copied"; font-family: -apple-system, "Segoe UI", sans-serif; font-size: 11px; }
+  blockquote { margin: 0; padding: 0 16px; color: var(--muted); border-left: 4px solid var(--border); }
+  figure { margin: 16px 0 24px; }
+  figure img { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; display: block; }
+  figure.step-shot img { max-width: min(100%, 720px); }
+  li figure.step-shot { margin: 10px 0 14px; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .pl-k { color: #cf222e; } .pl-s, .pl-pds { color: #0a3069; } .pl-c { color: #59636e; font-style: italic; }
+  .pl-v, .pl-smi { color: #953800; } .pl-en { color: #8250df; } .pl-c1 { color: #0550ae; }
+  @media (prefers-color-scheme: dark) {
+    .pl-k { color: #ff7b72; } .pl-s, .pl-pds { color: #a5d6ff; } .pl-c { color: #9198a1; }
+    .pl-v, .pl-smi { color: #ffa657; } .pl-en { color: #d2a8ff; } .pl-c1 { color: #79c0ff; }
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    main { padding: 20px 16px 60px; }
+  }
+  @media print {
+    nav.toc, .copy-btn { display: none; }
+    .layout { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <h2>Okta Setup</h2>
+    <div class="updated">Content Services</div>
+    <ol><li><a href="#step-1">1. Prepare Okta and Active Directory</a></li><li><a href="#step-2">2. Create and assign the sign-in app</a></li><li><a href="#step-3">3. Map each user's AD SID into Okta</a></li><li><a href="#step-4">4. Set the groups claim on the app</a></li><li><a href="#step-5">5. Hand off and verify</a></li><li><a href="#optional-mcp">Optional: connect an MCP client</a></li></ol>
+    <p><a href="/">All guides</a></p>
+  </nav>
+  <main>
+    <section class="part" aria-labelledby="admin-setup">
+      <div class="part-tag">Administrator setup</div>
+      <div class="markdown-body">
+<h1 id="admin-setup">Okta Setup for Content Services</h1>
+<p>Configure Okta sign-in for <strong>Content Services File Search</strong>. This does not
+configure sign-in for CTERA platform administrators.</p>
+<h2 id="step-1">1. Prepare Okta and Active Directory</h2>
+<ol>
+<li>Sign in as an Okta <strong>Super Administrator</strong>, or with both the application
+and directory administrator roles.</li>
+<li>Confirm that the Okta AD agent imports your AD-sourced users and the
+security groups used by file permissions and Portal share rules. For
+nested groups, include the child groups in the import scope.</li>
+<li>Confirm that <strong>Share Management</strong> is enabled on the CTERA Portal and
+that the Portal is connected to the same AD.</li>
+<li>Ask the operator for the exact File Search sign-in and post-logout
+redirect URIs.</li>
+</ol>
+<h2 id="step-2">2. Create and assign the sign-in app</h2>
+<ol>
+<li>In <strong>Applications → Applications → Create App Integration</strong>, choose
+<strong>OIDC - OpenID Connect → Single-Page Application</strong>. Name it, for example,
+<code>CTERA Content Services</code>. Create one app per tenant.</li>
+<li>Keep <strong>Authorization Code</strong>, enable <strong>Refresh Token</strong>, and leave
+<strong>Implicit (hybrid)</strong> off. Keep client authentication at <strong>None</strong> with
+<strong>PKCE</strong> required and <strong>Federation Broker Mode</strong> disabled.</li>
+<li>Under <strong>Sign-in redirect URIs</strong> and <strong>Sign-out redirect URIs</strong>, use the
+operator's exact values, including any trailing slash. Example formats:
+<code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> and
+<code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>. For an existing app, edit these
+under <strong>General → General Settings → Edit</strong>.</li>
+<li>Under <strong>Security → API → Trusted Origins</strong>, confirm the File Search
+origin is listed with <strong>CORS</strong> enabled. Add it if missing. The origin
+is the scheme, host, and optional port, with no path.</li>
+<li>In <strong>Assignments</strong>, choose <strong>Limit access to selected groups</strong>, select
+the groups whose members may sign in, and save. On <strong>General</strong>, record
+the <strong>Client ID</strong>.</li>
+</ol>
+<h2 id="step-3">3. Map each user's AD SID into Okta</h2>
+<ol>
+<li>Go to <strong>Directory → Profile Editor → User (default) → Add Attribute</strong>.
+Set <strong>Data type</strong> to <strong>string</strong>, <strong>Display name</strong> to <code>AD object SID</code>,
+and <strong>Variable name</strong> to <code>adObjectSid</code>. Save.</li>
+<li>In <strong>Profile Editor</strong>, open your AD integration's <strong>Mappings</strong> and
+select <strong>Active Directory to Okta User</strong>. Map <code>adObjectSid</code> from
+<code>appuser.objectSid</code>. Choose <strong>Apply mapping on user create and update</strong>,
+save, and apply to existing users when prompted.</li>
+<li>If <code>objectSid</code> is not offered, add it to the AD profile in <strong>Profile
+Editor → Add Attribute</strong>, then retry the mapping.</li>
+<li>In <strong>Directory → Directory Integrations →</strong> your AD integration
+<strong>→ Import → Import Now</strong>, run a full import. Open an AD-sourced
+user's <strong>Profile</strong> and confirm <code>AD object SID</code> has a value starting
+with <code>S-1-</code>.</li>
+</ol>
+<h2 id="step-4">4. Set the groups claim on the app</h2>
+<ol>
+<li>
+<p>Open the app's <strong>Sign On</strong> tab. Under <strong>Token claims</strong>, expand
+<strong>Show legacy configuration</strong>, then choose <strong>Group Claims → Edit</strong>.</p>
+</li>
+<li>
+<p>Set the claim type to <strong>Expression</strong>, name it <code>groups</code>, and paste this
+expression on one line:</p>
+<pre><code>Arrays.isEmpty(user.getGroups({'group.type': {'APP_GROUP'}})) ? Arrays.flatten('user:' + user.adObjectSid) : (Arrays.size(user.getGroups({'group.type': {'APP_GROUP'}})) &gt; 200 ? Arrays.flatten('user:' + user.adObjectSid, 'groups:over-limit') : Arrays.flatten('user:' + user.adObjectSid, Groups.getFilteredGroups(user.getGroups({'group.type': {'APP_GROUP'}}).![id], "group.profile.objectSid", 200)))
+</code></pre>
+</li>
+<li>
+<p>Save. Set this claim <strong>on the app</strong>, not on a custom authorization
+server. <strong>Show legacy configuration</strong> is the menu name.</p>
+</li>
+</ol>
+<p>With no imported AD groups, the claim contains only <code>user:&lt;SID&gt;</code>. With
+1–200 imported groups, it also contains the group SIDs. Above 200, it
+contains the user SID and <code>groups:over-limit</code>, so Content Services reads
+the group memberships from the Portal.</p>
+<h2 id="step-5">5. Hand off and verify</h2>
+<ol>
+<li>Use the Okta <strong>org authorization server</strong> issuer, for example
+<code>https://&lt;org&gt;.okta.com</code>, with no <code>/oauth2/...</code> suffix. For a custom
+Okta domain, open
+<code>https://&lt;your Okta address&gt;/.well-known/openid-configuration</code> and copy
+the <code>issuer</code> exactly.</li>
+<li>Give the operator the <strong>issuer URL</strong>, <strong>Client ID</strong>, <strong>sign-in redirect
+URI</strong>, and <strong>post-logout redirect URI</strong>. There is no client secret.</li>
+<li>After the operator configures Content Services, open File Search in a
+private browser window. Sign in as an assigned, AD-sourced user and
+search for a test file they can see through AD permissions. Verify a
+test file they do not have permission to access is not returned. If
+the setup relies on nested groups, include a file accessible only
+through the parent group.</li>
+<li>Sign out and confirm that the browser returns to the configured
+post-logout URI. Use the real sign-in flow for verification, not Okta's
+<strong>Token Preview</strong>.</li>
+</ol>
+<h2 id="optional-mcp">Optional: connect an MCP client</h2>
+<ol>
+<li>
+<p>If the tenant uses MCP with this Okta app, get the MCP endpoint from
+the operator. Desktop clients must reach it from the user's network;
+cloud clients must reach it over HTTPS with a publicly trusted
+certificate.</p>
+</li>
+<li>
+<p>Add the client's OAuth callback to the same app's <strong>Sign-in redirect
+URIs</strong>. Keep the File Search sign-in and sign-out values unchanged.
+The callback is where Okta sends the browser after login; it is not
+the MCP endpoint.</p>
+<ul>
+<li><strong>Cursor Desktop:</strong> <code>http://localhost:8787/callback</code></li>
+<li><strong>Cursor Web or Cloud Agents:</strong> <code>https://www.cursor.com/agents/mcp/oauth/callback</code></li>
+<li><strong>Claude.ai:</strong> <code>https://claude.ai/api/mcp/auth_callback</code></li>
+<li><strong>Copilot Studio and Microsoft 365 Copilot:</strong> In Copilot Studio, go
+to the agent's <strong>Build → Tools → Add MCP server</strong> and choose
+<strong>OAuth 2.0 → Dynamic discovery</strong>. Copy the redirect URL shown when
+the tool is created. For Microsoft 365 Copilot, use that same
+agent's redirect URL. If you recreate the tool, register its new URL.</li>
+</ul>
+</li>
+<li>
+<p>In the client, configure the MCP endpoint the operator supplied and
+connect. In Cursor Desktop, add it under <code>mcpServers</code> in
+<code>~/.cursor/mcp.json</code> with the label <code>content-services</code>, then select
+<strong>Connect</strong> under <strong>Settings → Tools &amp; MCP</strong>.</p>
+</li>
+</ol>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  document.querySelectorAll('main pre').forEach(function (pre) {
+    var host = pre.closest('.highlight') || pre;
+    var wrap = document.createElement('div');
+    wrap.className = 'code-wrap';
+    host.parentNode.insertBefore(wrap, host);
+    wrap.appendChild(host);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = pre.innerText.replace(/\n$/, '');
+      var done = function () {
+        btn.textContent = 'Copied';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+      } else { fallback(text); done(); }
+    });
+    wrap.appendChild(btn);
+  });
+  document.querySelectorAll('main code').forEach(function (code) {
+    if (code.closest('pre') || code.closest('a')) return;
+    code.classList.add('copyable');
+    code.title = 'Click to copy';
+    code.addEventListener('click', function () {
+      var text = code.innerText;
+      var done = function () {
+        code.classList.add('copied');
+        setTimeout(function () { code.classList.remove('copied'); }, 1200);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+      } else { fallback(text); done(); }
+    });
+  });
+  function fallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>
