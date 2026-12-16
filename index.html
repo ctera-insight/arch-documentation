@@ -63,6 +63,7 @@
         .apps-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-auto-rows: 1fr;
             gap: 2rem;
             margin-bottom: 2rem;
         }
@@ -220,6 +221,7 @@
             
             .apps-grid {
                 grid-template-columns: 1fr;
+                grid-auto-rows: auto;
                 gap: 1.5rem;
             }
             
@@ -308,6 +310,11 @@
                 description: 'Okta installation notes - platform administration sign-on, Content Services sign-in with AD group SIDs in the token, and the lab evidence. One page, copy buttons on every value.',
                 category: 'Guide'
             },
+            'okta-quick-start': {
+                icon: '🔐',
+                description: 'Set up Okta for Content Services File Search: create the app, map Active Directory users and groups, and verify sign-in.',
+                category: 'Guide'
+            },
             'Insight-aws-install-runbook': {
                 icon: '📘',
                 description: 'Install a CTERA Insight platform site on AWS - the step-by-step runbook with copy-paste commands, prerequisites, certificates and Portal integration.',
@@ -367,6 +374,7 @@
                 'extreme-cursor',
                 'Insight-azure-overview',
                 'okta-installation',
+                'okta-quick-start',
                 'Insight-aws-install-runbook'
             ];
 
