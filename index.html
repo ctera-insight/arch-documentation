@@ -312,6 +312,7 @@
             },
             'okta-content-services-setup': {
                 icon: '🔐',
+                displayName: 'Okta Content Services Runbook',
                 description: 'Step-by-step Okta setup for Content Services: configure File Search sign-in, map Active Directory groups, and connect optional MCP clients.',
                 category: 'Guide'
             },
@@ -380,7 +381,7 @@
 
             return knownApps.map(folderName => ({
                 name: folderName,
-                displayName: folderName.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                displayName: appConfigs[folderName]?.displayName ?? folderName.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
                 path: `./${folderName}/index.html`,
                 config: appConfigs[folderName] || {
                     icon: '📄',
