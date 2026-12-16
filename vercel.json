@@ -8,6 +8,11 @@
   ],
   "redirects": [
     {
+      "source": "/okta-quick-start/",
+      "destination": "/okta-content-services-setup/",
+      "permanent": true
+    },
+    {
       "source": "/okta-quick-start/:path*",
       "destination": "/okta-content-services-setup/",
       "permanent": true
