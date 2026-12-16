@@ -707,14 +707,12 @@ issuers or Token Preview does not apply to the other.</p>
 </thead>
 <tbody>
 <tr>
-<td>
-<a href="#part-platform"><code>okta-config-guide.md</code></a>, platform administration</td>
+<td><a href="#part-platform"><code>okta-config-guide.md</code></a>, platform administration</td>
 <td>Administrator access: your platform administrators sign in to the platform's operating tools, such as Grafana dashboards, logs and metrics. Needed for both InsightAI and Content Services.</td>
 <td>A custom authorization server, which needs Okta API Access Management; checked with Token Preview</td>
 </tr>
 <tr>
-<td>
-<a href="#part-filesearch"><code>okta-cs-config-guide.md</code></a>, Content Services</td>
+<td><a href="#part-filesearch"><code>okta-cs-config-guide.md</code></a>, Content Services</td>
 <td>User access to Content Services: the sign-in token carries the user's SID and Active Directory group SIDs, so each user reaches only the files they are allowed to open.</td>
 <td>No authorization server and no API Access Management; the groups claim is on the application; checked with a real sign-in (Step 5)</td>
 </tr>
@@ -742,7 +740,7 @@ token, a signed JWT). The tenant's sign-in service reads two claims from it:</p>
 </tr>
 <tr>
 <td><code>groups</code></td>
-<td>The user's own Active Directory SID, marked <code>user:</code>, followed by the SIDs of every AD group the user belongs to, nested groups included</td>
+<td>The user's own Active Directory SID, marked <code>user:</code>, plus imported AD group SIDs (including nested groups) or the Portal fallback marker described below</td>
 </tr>
 </tbody>
 </table>
@@ -752,9 +750,10 @@ token, a signed JWT). The tenant's sign-in service reads two claims from it:</p>
   <span class="pl-s"><span class="pl-pds">"</span>S-1-5-21-3750786886-990843894-3377336549-1107<span class="pl-pds">"</span></span>,
   <span class="pl-s"><span class="pl-pds">"</span>S-1-5-21-3750786886-990843894-3377336549-1108<span class="pl-pds">"</span></span>
 ]</pre></div>
-<p>The token carries the group SIDs of a user in up to 200 AD groups. For a
-user in more, <code>groups</code> carries the user's SID and the marker
-<code>groups:over-limit</code> instead of the group SIDs:</p>
+<p>With the group SID expression in Step 3, a user with no imported AD groups gets a <code>groups</code>
+claim containing only <code>user:&lt;SID&gt;</code>. For 1–200 imported groups, the claim
+contains the user's SID followed by the group SIDs. Above 200, it contains
+the user's SID and <code>groups:over-limit</code> instead of the group SIDs:</p>
 <div class="highlight highlight-source-json"><pre><span class="pl-ent">"groups"</span>: [
   <span class="pl-s"><span class="pl-pds">"</span>user:S-1-5-21-3750786886-990843894-3377336549-1103<span class="pl-pds">"</span></span>,
   <span class="pl-s"><span class="pl-pds">"</span>groups:over-limit<span class="pl-pds">"</span></span>
@@ -783,11 +782,9 @@ administrator roles.</p>
 <p><strong>Licensing.</strong> Nothing beyond Okta's base product. The token comes from
 your organization's own Okta address (the org authorization server), which
 every Okta organization has. Okta API Access Management is not needed.</p>
-<p><strong>Okta Identity Engine.</strong> The group SIDs use the <code>user.getGroups</code>
-expression, which Okta provides on Identity Engine organizations. On a
-Classic Engine organization, use the Classic Engine expression in Step 3:
-the token then carries the user's SID and the over-limit marker, and the
-group SIDs come from the CTERA Portal.</p>
+<p><strong>Okta groups claim.</strong> Step 3 uses the application's <strong>Show legacy
+configuration</strong> settings. This is the name of the claim settings, not
+the Okta engine. <strong>Tested on Okta Identity Engine, not Classic Engine.</strong></p>
 <p><strong>Active Directory integration.</strong> Your Okta organization is connected to
 Active Directory with the Okta AD agent, and:</p>
 <ul>
@@ -815,7 +812,7 @@ connected to the same Active Directory.</p>
 <tbody>
 <tr>
 <td>Redirect and sign-out addresses</td>
-<td>One sign-in application per Content Services tenant. The operator gives you both addresses for the tenant: the redirect address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> and the sign-out address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>.</td>
+<td>One sign-in application per Content Services tenant. The operator supplies the exact sign-in and post-logout redirect URIs (see Step 1).</td>
 </tr>
 <tr>
 <td>Content Services users</td>
@@ -825,35 +822,77 @@ connected to the same Active Directory.</p>
 </table>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 1 — Create the application</h2><a id="filesearch-step-1--create-the-application" class="anchor" aria-label="Permalink: Step 1 — Create the application" href="#filesearch-step-1--create-the-application"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The runbook uses <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> for
+sign-in and <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code> for sign-out. Use the
+exact values supplied by the operator if your deployment uses a different
+path. Okta matches the URIs exactly, including the trailing slash on the
+sign-out URI.</p>
 <ol>
 <li><strong>Applications → Applications → Create App Integration.</strong></li>
 <li>Sign-in method: <strong>OIDC - OpenID Connect</strong>. Application type:
 <strong>Single-Page Application</strong>. Next.</li>
-<li>
-<strong>App integration name:</strong> <code>CTERA Content Services</code> (any name).</li>
-<li>
-<strong>Grant type:</strong> keep <strong>Authorization Code</strong> and select <strong>Refresh
+<li><strong>App integration name:</strong> <code>CTERA Content Services</code> (any name).</li>
+<li><strong>Grant type:</strong> keep <strong>Authorization Code</strong> and select <strong>Refresh
 Token</strong>. Leave <strong>Implicit (hybrid)</strong> cleared.<figure class="step-shot"><a href="/okta-installation/images/cs-1-grant-types.jpg" target="_blank"><img src="/okta-installation/images/cs-1-grant-types.jpg" alt="Okta application General tab, grant types"></a><figcaption>Lab example. Grant type: Authorization Code and Refresh Token.</figcaption></figure></li>
-<li>
-<strong>Sign-in redirect URIs:</strong> remove the example and enter the redirect
-address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> exactly.
-<strong>Sign-out redirect URIs:</strong> the sign-out address
-<code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>, with the trailing slash.</li><figure class="step-shot"><a href="/okta-installation/images/cs-1-redirect-uris.jpg" target="_blank"><img src="/okta-installation/images/cs-1-redirect-uris.jpg" alt="Okta application redirect URIs"></a><figcaption>Lab example. Where the redirect and sign-out addresses go. The lab application uses its own test address; enter the two addresses the operator gives you, as written above.</figcaption></figure>
-<li>
-<strong>Trusted Origins:</strong> enter <code>https://&lt;user host&gt;</code> as the base URI,
-so the browser may call Okta from that page.</li>
-<li>
-<strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and select
-the Content Services users' groups. Save.<figure class="step-shot"><a href="/okta-installation/images/cs-1-assignments.jpg" target="_blank"><img src="/okta-installation/images/cs-1-assignments.jpg" alt="Okta application Assignments tab"></a><figcaption>Lab example. Assignments tab. The lab assigns two test users; assign your Content Services users' groups.</figcaption></figure></li>
+<li><strong>Sign-in redirect URIs:</strong> remove the example and enter the exact
+sign-in callback. <strong>Sign-out redirect URIs:</strong> enter the exact
+post-logout redirect URI. For an existing app, edit these lists under
+<strong>Applications → Applications →</strong> your Content Services app
+<strong>→ General → General Settings → Edit</strong>, then save.</li>
+<li><strong>Trusted Origins:</strong> enter the File Search origin (scheme, host and
+port if present, with no path), so the browser may call Okta from
+that page.</li>
+<li><strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and select
+the Content Services users' groups. Save.</li>
 <li>On the <strong>General</strong> tab, note the <strong>Client ID</strong>. Client authentication
 reads <strong>None</strong>, with <strong>Proof Key for Code Exchange (PKCE)</strong> required:
 leave it so. There is no client secret. <strong>Federation Broker Mode</strong>
 reads <strong>Disabled</strong>: leave it so, or the assignments in item 7 cannot be
-made.<figure class="step-shot"><a href="/okta-installation/images/cs-1-client-credentials.jpg" target="_blank"><img src="/okta-installation/images/cs-1-client-credentials.jpg" alt="Okta application Client Credentials"></a><figcaption>Lab example. Client ID; Client authentication None; PKCE required.</figcaption></figure><figure class="step-shot"><a href="/okta-installation/images/cs-1-federation-broker.jpg" target="_blank"><img src="/okta-installation/images/cs-1-federation-broker.jpg" alt="Okta application Federation Broker Mode disabled"></a><figcaption>Lab example. Federation Broker Mode: Disabled.</figcaption></figure></li>
+made.</li>
 </ol>
 <p>Check <strong>Security → API → Trusted Origins</strong>: an entry for
-<code>https://&lt;user host&gt;</code> exists with <strong>CORS</strong> ticked. Add it there if
+the File Search origin exists with <strong>CORS</strong> ticked. Add it there if
 the application form did not.</p>
+<p><strong>Optional — connect an MCP client.</strong> If MCP is enabled for your tenant
+and uses the Content Services Okta app, ask the operator for the
+tenant's MCP endpoint URL. This setup is not required for File Search.
+For a desktop client, the endpoint must be reachable from the user's machine.
+For a cloud client, it must be reachable from the vendor's network over HTTPS
+with a publicly trusted certificate. If your site does not allow that access,
+use a desktop client on the approved network instead.</p>
+<p>In the Content Services Okta app, add the exact OAuth callback for each MCP
+client you plan to use as an additional <strong>Sign-in redirect URI</strong>. Keep the
+File Search callback and sign-out URI unchanged. Use the callback for the
+client you are connecting:</p>
+<ul>
+<li><strong>Cursor Desktop:</strong> <code>http://localhost:8787/callback</code></li>
+<li><strong>Cursor Web or Cloud Agents:</strong> <code>https://www.cursor.com/agents/mcp/oauth/callback</code></li>
+<li><strong>Claude.ai:</strong> <code>https://claude.ai/api/mcp/auth_callback</code></li>
+<li><strong>Copilot Studio and Microsoft 365 Copilot:</strong> In Copilot Studio, open the
+agent's <strong>Build → Tools → Add MCP server</strong> and choose <strong>OAuth 2.0 →
+Dynamic discovery</strong>. Copy the redirect URL shown when the tool is
+created into Okta before connecting. For Microsoft 365 Copilot, use the
+same agent's redirect URL from Copilot Studio, not a URL from the Copilot
+chat. If you remove and re-add the tool, register its new redirect URL.</li>
+</ul>
+<p>In <strong>Cursor Desktop</strong>, add an entry under <code>mcpServers</code> in
+<code>~/.cursor/mcp.json</code>. Keep any existing entries. This example uses a
+placeholder server name and URL:</p>
+<div class="highlight highlight-source-json"><pre>{
+  <span class="pl-ent">"mcpServers"</span>: {
+    <span class="pl-ent">"content-services"</span>: {
+      <span class="pl-ent">"url"</span>: <span class="pl-s"><span class="pl-pds">"</span>https://mcp.example.com/mcp<span class="pl-pds">"</span></span>
+    }
+  }
+}</pre></div>
+<p>You can change <code>content-services</code> to any local label. Replace the full
+<code>url</code> with the MCP endpoint supplied by the operator.
+In Cursor, open <strong>Settings → Tools &amp; MCP</strong>, find the server by its label,
+select <strong>Connect</strong>, and sign in to Okta.</p>
+<p>For other clients, follow the vendor's MCP setup instructions and use the
+same tenant MCP endpoint URL. The callback is where Okta sends the browser
+after sign-in; it is not the MCP endpoint URL. Only add callbacks for the
+clients you intend to use.</p>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 2 — Bring the user's SID into the Okta profile</h2><a id="filesearch-step-2--bring-the-users-sid-into-the-okta-profile" class="anchor" aria-label="Permalink: Step 2 — Bring the user's SID into the Okta profile" href="#filesearch-step-2--bring-the-users-sid-into-the-okta-profile"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Okta's AD agent reads every AD user's <code>objectSid</code>. This step makes it an
@@ -883,8 +922,8 @@ attribute of the Okta user.</p>
 </tr>
 </tbody>
 </table>
-<p>Save.</p><figure class="step-shot"><a href="/okta-installation/images/cs-2-profile-attribute.jpg" target="_blank"><img src="/okta-installation/images/cs-2-profile-attribute.jpg" alt="Okta Profile Editor with the adObjectSid attribute"></a><figcaption>Lab example. Profile Editor, User (default): the custom attribute <code>adObjectSid</code>.</figcaption></figure>
-</li>
+<p>Save.</p>
+<figure class="step-shot"><a href="/okta-installation/images/cs-2-profile-attribute.jpg" target="_blank"><img src="/okta-installation/images/cs-2-profile-attribute.jpg" alt="Okta Profile Editor with the adObjectSid attribute"></a><figcaption>Lab example. Profile Editor, User (default): the custom attribute <code>adObjectSid</code>.</figcaption></figure></li>
 <li>
 <p><strong>Directory → Profile Editor →</strong> your Active Directory integration
 <strong>→ Mappings</strong>, the tab that maps <strong>Active Directory to Okta User</strong>.</p>
@@ -892,8 +931,8 @@ attribute of the Okta user.</p>
 <li>
 <p>Find <code>adObjectSid</code> on the Okta side and set its source to
 <code>appuser.objectSid</code>. Choose <strong>Apply mapping on user create and update</strong>.
-Save, and apply the update to existing users when asked.</p><figure class="step-shot"><a href="/okta-installation/images/cs-2-ad-mapping.jpg" target="_blank"><img src="/okta-installation/images/cs-2-ad-mapping.jpg" alt="Okta AD mapping objectSid to adObjectSid"></a><figcaption>Lab example. Active Directory to Okta User mapping: <code>appuser.objectSid</code> to <code>adObjectSid</code>, on create and update.</figcaption></figure>
-</li>
+Save, and apply the update to existing users when asked.</p>
+<figure class="step-shot"><a href="/okta-installation/images/cs-2-ad-mapping.jpg" target="_blank"><img src="/okta-installation/images/cs-2-ad-mapping.jpg" alt="Okta AD mapping objectSid to adObjectSid"></a><figcaption>Lab example. Active Directory to Okta User mapping: <code>appuser.objectSid</code> to <code>adObjectSid</code>, on create and update.</figcaption></figure></li>
 <li>
 <p>Run an import (<strong>Directory → Directory Integrations →</strong> your Active
 Directory <strong>→ Import → Import Now</strong>, full import) so existing users
@@ -917,65 +956,60 @@ server.</p>
 </li>
 <li>
 <p>In <strong>Token claims</strong>, expand <strong>Show legacy configuration</strong>. Under
-<strong>Group Claims</strong>, choose <strong>Edit</strong>.</p><figure class="step-shot"><a href="/okta-installation/images/cs-3-show-legacy.jpg" target="_blank"><img src="/okta-installation/images/cs-3-show-legacy.jpg" alt="Okta Sign On tab, Token claims, Show legacy configuration"></a><figcaption>Lab example. Sign On tab, Token claims: expand <strong>Show legacy configuration</strong>.</figcaption></figure><figure class="step-shot"><a href="/okta-installation/images/cs-3-group-claims-edit.jpg" target="_blank"><img src="/okta-installation/images/cs-3-group-claims-edit.jpg" alt="Okta Group Claims edit form"></a><figcaption>Lab example. Group Claims in edit mode: type Expression, name <code>groups</code>, the expression in the second box.</figcaption></figure>
-</li>
+<strong>Group Claims</strong>, choose <strong>Edit</strong>.</p>
+<figure class="step-shot"><a href="/okta-installation/images/cs-3-show-legacy.jpg" target="_blank"><img src="/okta-installation/images/cs-3-show-legacy.jpg" alt="Okta Sign On tab, Token claims, Show legacy configuration"></a><figcaption>Lab example. Sign On tab, Token claims: expand <strong>Show legacy configuration</strong>.</figcaption></figure></li>
 <li>
 <p><strong>Groups claim type:</strong> <strong>Expression</strong>.</p>
 </li>
 <li>
 <p><strong>Groups claim expression:</strong> name <code>groups</code>, and the expression below,
 on one line:</p>
-<pre><code>Arrays.size(user.getGroups({'group.type': {'APP_GROUP'}})) &gt; 200 ? Arrays.flatten('user:' + user.adObjectSid, 'groups:over-limit') : Arrays.flatten('user:' + user.adObjectSid, Groups.getFilteredGroups(user.getGroups({'group.type': {'APP_GROUP'}}).![id], "group.profile.objectSid", 200))
+<pre><code>Arrays.isEmpty(user.getGroups({'group.type': {'APP_GROUP'}})) ? Arrays.flatten('user:' + user.adObjectSid) : (Arrays.size(user.getGroups({'group.type': {'APP_GROUP'}})) &gt; 200 ? Arrays.flatten('user:' + user.adObjectSid, 'groups:over-limit') : Arrays.flatten('user:' + user.adObjectSid, Groups.getFilteredGroups(user.getGroups({'group.type': {'APP_GROUP'}}).![id], "group.profile.objectSid", 200)))
 </code></pre>
 </li>
 <li>
 <p>Save.</p>
 </li>
 </ol>
-<figure class="step-shot"><a href="/okta-installation/images/1-app-groups-claim.jpg" target="_blank"><img src="/okta-installation/images/1-app-groups-claim.jpg" alt="Okta Group Claims saved, type Expression, name groups"></a><figcaption>Lab example. Group Claims after Save.</figcaption></figure><p>On a <strong>Classic Engine</strong> organization, use this expression instead:</p>
-<pre><code>Arrays.flatten('user:' + user.adObjectSid, 'groups:over-limit')
-</code></pre>
 <p>What the expression does:</p>
 <ul>
-<li>
-<code>user.getGroups({'group.type': {'APP_GROUP'}})</code> is the user's groups
+<li><code>user.getGroups({'group.type': {'APP_GROUP'}})</code> is the user's groups
 imported from a directory. Groups created in Okta have no SID, and are
 left out. <code>.![id]</code> turns that list into the groups' Okta ids.</li>
-<li>
-<code>Groups.getFilteredGroups(..., "group.profile.objectSid", 200)</code> returns
+<li><code>Groups.getFilteredGroups(..., "group.profile.objectSid", 200)</code> returns
 the Active Directory SID of each of those groups, as text.</li>
-<li>
-<code>'user:' + user.adObjectSid</code> is the user's own SID from Step 2, marked so
+<li><code>'user:' + user.adObjectSid</code> is the user's own SID from Step 2, marked so
 the tenant's sign-in service can tell it from the group SIDs. <code>Arrays.flatten</code> puts it
 first in the list.</li>
+<li>With no imported groups, the explicit <code>Arrays.isEmpty</code> branch returns a
+one-item list containing <code>user:&lt;SID&gt;</code>. It skips group lookup so Okta
+emits the claim even when there are no group SIDs.</li>
 <li>Nested groups are included because Okta has already made the user a
 member of each parent group at import (see "Before you begin").</li>
-<li>
-<strong>A user in more than 200 groups.</strong> <code>getFilteredGroups</code> returns at most
+<li><strong>A user in more than 200 groups.</strong> <code>getFilteredGroups</code> returns at most
 as many values as its limit and drops the rest without any sign. The
 test in front of it prevents that: for such a user, <code>groups</code> carries the
 user's SID and <code>groups:over-limit</code>, and the tenant's sign-in service reads the user's
 group SIDs from the CTERA Portal. Keep the two <code>200</code>s equal.</li>
 </ul>
-<p>Use the expression exactly as written, here on the application:</p>
+<p>Use the group SID expression exactly as written, here on the application:</p>
 <ul>
 <li>The same expression on a <strong>custom authorization server</strong> claim passes
 Okta's <strong>Token Preview</strong> but fails every real sign-in with "The 'groups'
 user claim could not be evaluated". <code>Groups.getFilteredGroups</code> works
 only in the application's own groups claim.</li>
-<li>
-<code>user.getGroups(...).![profile.objectSid]</code> is not a shorter equivalent:
+<li><code>user.getGroups(...).![profile.objectSid]</code> is not a shorter equivalent:
 Okta returns an empty value for each group.</li>
 <li>The <strong>Filter</strong> claim type matches only groups created in Okta, and
 returns names.</li>
-</ul><figure class="step-shot"><a href="/okta-installation/images/0-custom-server-groups-claim-error.png" target="_blank"><img src="/okta-installation/images/0-custom-server-groups-claim-error.png" alt="Okta 400 error: the groups user claim could not be evaluated"></a><figcaption>What the same expression does on a custom authorization server claim, at a real sign-in.</figcaption></figure>
+</ul>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 4 — Note the issuer</h2><a id="filesearch-step-4--note-the-issuer" class="anchor" aria-label="Permalink: Step 4 — Note the issuer" href="#filesearch-step-4--note-the-issuer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>The token's issuer is your Okta organization's own address, for example
 <code>https://&lt;org&gt;.okta.com</code>, with no <code>/oauth2/...</code> path. If your
 organization uses a custom domain, open
 <code>https://&lt;your Okta address&gt;/.well-known/openid-configuration</code> in a browser
-and use the <code>issuer</code> value it shows, exactly.</p><figure class="step-shot"><a href="/okta-installation/images/cs-4-issuer.jpg" target="_blank"><img src="/okta-installation/images/cs-4-issuer.jpg" alt="Okta openid-configuration showing the issuer"></a><figcaption>Lab example. <code>/.well-known/openid-configuration</code> of the organization: the <code>issuer</code> value.</figcaption></figure>
+and use the <code>issuer</code> value it shows, exactly.</p>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 5 — Verify before handing over</h2><a id="filesearch-step-5--verify-before-handing-over" class="anchor" aria-label="Permalink: Step 5 — Verify before handing over" href="#filesearch-step-5--verify-before-handing-over"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>This confirms the configuration with a real sign-in, while it is still easy
@@ -984,10 +1018,10 @@ for it: the preview applies to custom authorization servers only, and it
 shows values a real sign-in does not produce.</p>
 <p>On a Windows machine, save the script below as <code>verify-token.ps1</code> and run
 it in PowerShell:</p>
-<div class="highlight highlight-source-powershell"><pre>.\verify<span class="pl-k">-</span>token.ps1 <span class="pl-k">-</span>Org https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>org<span class="pl-k">&gt;</span>.<span class="pl-c1">okta.com</span> <span class="pl-k">-</span>ClientId <span class="pl-k">&lt;</span>client id<span class="pl-k">&gt;</span> <span class="pl-k">-</span>RedirectUri https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>user host<span class="pl-k">&gt;</span><span class="pl-k">/</span><span class="pl-k">&lt;</span>tenant<span class="pl-k">&gt;</span><span class="pl-k">/</span>search<span class="pl-k">/</span>auth<span class="pl-k">/</span>callback</pre></div>
+<div class="highlight highlight-source-powershell"><pre>.\verify<span class="pl-k">-</span>token.ps1 <span class="pl-k">-</span>Org <span class="pl-s"><span class="pl-pds">'</span>https://&lt;org&gt;.okta.com<span class="pl-pds">'</span></span> <span class="pl-k">-</span>ClientId <span class="pl-s"><span class="pl-pds">'</span>&lt;client id&gt;<span class="pl-pds">'</span></span> <span class="pl-k">-</span>RedirectUri <span class="pl-s"><span class="pl-pds">'</span>&lt;exact sign-in redirect URI from Step 1&gt;<span class="pl-pds">'</span></span></pre></div>
 <p>It prints a sign-in address. Open that address in a <strong>private</strong>
-(Incognito / InPrivate) browser window and sign in as an AD-sourced user
-who is in a nested AD group. A window already signed in to Okta as someone
+(Incognito / InPrivate) browser window and sign in as an assigned,
+AD-sourced user who is in a nested AD group. A window already signed in to Okta as someone
 else signs in as that person instead. When Content Services is not running yet,
 the browser then shows that the redirect address cannot be reached:
 that is expected. Copy the address from the address bar, paste it into
@@ -999,7 +1033,7 @@ Enter.</p>
 <span class="pl-k">param</span>(
     [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$Org</span><span class="pl-k">,</span>        <span class="pl-c"><span class="pl-c">#</span> https://&lt;org&gt;.okta.com</span>
     [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$ClientId</span><span class="pl-k">,</span>   <span class="pl-c"><span class="pl-c">#</span> the application's Client ID</span>
-    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$RedirectUri</span><span class="pl-k">,</span> <span class="pl-c"><span class="pl-c">#</span> https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</span>
+    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$RedirectUri</span><span class="pl-k">,</span> <span class="pl-c"><span class="pl-c">#</span> exact sign-in redirect URI from Step 1</span>
     [<span class="pl-k">string</span>] <span class="pl-smi">$Scope</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>openid profile email offline_access groups<span class="pl-pds">'</span></span>
 )
 <span class="pl-c1">$ErrorActionPreference</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>Stop<span class="pl-pds">'</span></span>
@@ -1072,7 +1106,7 @@ Enter.</p>
 <span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>over the limit     : <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span>[<span class="pl-k">bool</span>](<span class="pl-smi">$groups</span> <span class="pl-k">-contains</span> <span class="pl-s"><span class="pl-pds">'</span>groups:over-limit<span class="pl-pds">'</span></span>)<span class="pl-pse">)</span><span class="pl-pds">"</span></span>
 <span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>groups:<span class="pl-pds">'</span></span>
 <span class="pl-smi">$groups</span> <span class="pl-k">|</span> <span class="pl-c1">ForEach-Object</span> { <span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>  <span class="pl-c1">$_</span><span class="pl-pds">"</span></span> }</pre></div>
-<p>Confirm:</p>
+<p>For the nested-group check, confirm:</p>
 <table>
 <thead>
 <tr>
@@ -1095,32 +1129,36 @@ Enter.</p>
 </tr>
 <tr>
 <td><code>user SID</code></td>
-<td>the user's SID, as text: <code>S-1-5-21-...</code>
-</td>
+<td>the user's SID, as text: <code>S-1-5-21-...</code></td>
 </tr>
 <tr>
 <td><code>groups</code></td>
 <td>the user's SID first, then a list of SIDs, each <code>S-1-5-21-...</code> (or <code>S-1-5-32-...</code> for built-in groups). No names, no Okta ids</td>
 </tr>
 <tr>
-<td>
-<code>groups</code>, nested</td>
+<td><code>groups</code>, nested</td>
 <td>the list contains the SID of a parent group the user reaches only through a child group</td>
 </tr>
 <tr>
 <td><code>over the limit</code></td>
-<td>
-<code>False</code> (it is <code>True</code> only for a user in more than 200 imported groups, whose <code>groups</code> then holds the user's SID and <code>groups:over-limit</code>; on Classic Engine it is always <code>True</code>)</td>
+<td><code>False</code> for a user with 1–200 imported groups. Above 200, it is <code>True</code> and <code>groups</code> holds only <code>user:&lt;SID&gt;</code> and <code>groups:over-limit</code>.</td>
 </tr>
 </tbody>
 </table>
+<p>Repeat the script in a new private browser session
+with an assigned, AD-sourced user who has an <code>AD object SID</code> but no
+imported AD groups. Assignment can come from an Okta-created group.
+Confirm <code>groups, items</code> is <code>1</code>, the sole entry is <code>user:&lt;SID&gt;</code> with the
+user's actual SID, and <code>over the limit</code> is <code>False</code>. A missing <code>groups</code>
+claim is a failure, not a valid zero-group result.</p>
 <p>To compare with Active Directory, on a domain-joined machine signed in as
 that user:</p>
 <pre><code>whoami /user
 whoami /groups
 </code></pre>
-<p>The SID <code>whoami /user</code> shows is the one after <code>user:</code>, and the SIDs of the
-user's domain groups in <code>whoami /groups</code> are the ones <code>groups</code> should list.</p>
+<p>The SID <code>whoami /user</code> shows is the one after <code>user:</code>. For the group SID
+expression with 1–200 imported groups, compare the SIDs in <code>groups</code> with
+the SIDs of the user's imported AD groups in <code>whoami /groups</code>.</p>
 <p>If a check fails:</p>
 <table>
 <thead>
@@ -1142,40 +1180,32 @@ user's domain groups in <code>whoami /groups</code> are the ones <code>groups</c
 <td>Step 1, Assignments; use a new private window</td>
 </tr>
 <tr>
-<td>
-<code>groups, items</code> is 0</td>
+<td><code>groups, items</code> is 0</td>
 <td>The claim is not set on the application, or the request carried no <code>groups</code> scope</td>
-<td>Step 3; run the script without <code>-Scope</code>
-</td>
+<td>Step 3; run the script without <code>-Scope</code></td>
 </tr>
 <tr>
-<td>
-<code>user SID</code> is empty, or the first item reads <code>user:</code> with nothing after it</td>
+<td><code>user SID</code> is empty, or the first item reads <code>user:</code> with nothing after it</td>
 <td>The user has no <code>AD object SID</code> value</td>
 <td>Step 2 (mapping, then import)</td>
 </tr>
 <tr>
 <td>The user SID is not in <code>S-1-...</code> form</td>
-<td>The mapping source is not <code>appuser.objectSid</code>
-</td>
+<td>The mapping source is not <code>appuser.objectSid</code></td>
 <td>Step 2</td>
 </tr>
 <tr>
-<td>
-<code>groups</code> holds the user's SID only</td>
-<td>The user is in no group imported from a directory</td>
-<td>Check a user who is in one</td>
+<td><code>groups</code> holds <code>user:&lt;SID&gt;</code> only</td>
+<td>Expected with the group SID expression for a user with no imported groups</td>
+<td>If you expected group SIDs, check the AD group import scope and the user's imported memberships</td>
 </tr>
 <tr>
-<td>
-<code>over the limit</code> is <code>True</code>
-</td>
+<td><code>over the limit</code> is <code>True</code></td>
 <td>The user is in more than 200 imported groups</td>
-<td>Nothing to change: the tenant's sign-in service reads this user's groups from your Portal</td>
+<td>The tenant's sign-in service reads this user's groups from your Portal</td>
 </tr>
 <tr>
-<td>
-<code>groups</code> holds empty values among the SIDs</td>
+<td><code>groups</code> holds empty values among the SIDs</td>
 <td>The user is in a group imported from another directory or application</td>
 <td>Nothing to change: the tenant's sign-in service ignores values that are not SIDs</td>
 </tr>
@@ -1185,11 +1215,9 @@ user's domain groups in <code>whoami /groups</code> are the ones <code>groups</c
 <td>Widen the group import scope in the Active Directory integration, then import</td>
 </tr>
 <tr>
-<td>No <code>preferred_username</code>
-</td>
+<td>No <code>preferred_username</code></td>
 <td>The request carried no <code>profile</code> scope</td>
-<td>Run the script without <code>-Scope</code>
-</td>
+<td>Run the script without <code>-Scope</code></td>
 </tr>
 </tbody>
 </table>
@@ -1215,8 +1243,8 @@ user's domain groups in <code>whoami /groups</code> are the ones <code>groups</c
 <td>No</td>
 </tr>
 <tr>
-<td>Redirect address</td>
-<td>Step 1, Sign-in redirect URIs</td>
+<td>Sign-in and post-logout redirect URIs</td>
+<td>Step 1, Sign-in redirect URIs and Sign-out redirect URIs</td>
 <td>No</td>
 </tr>
 </tbody>
@@ -1232,23 +1260,20 @@ is called at Okta.</p>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Ongoing obligations</h2><a id="filesearch-ongoing-obligations" class="anchor" aria-label="Permalink: Ongoing obligations" href="#filesearch-ongoing-obligations"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <ul>
-<li>
-<strong>Access reviews.</strong> Who may sign in follows the groups assigned to the
+<li><strong>Access reviews.</strong> Who may sign in follows the groups assigned to the
 application in Step 1. What each person sees follows Active Directory:
 file ACLs and Portal share rules. There is no separate list inside Content
 Services.</li>
-<li>
-<strong>Group changes.</strong> A change in AD group membership reaches Content Services after
+<li><strong>Group changes.</strong> A change in AD group membership reaches Content Services after
 Okta's next import and the next token renewal, about an hour after the
-import. For a user in more than 200 imported groups, or on Classic
-Engine, it reaches Content Services within 24 hours, from your Portal.</li>
-<li>
-<strong>Import scope.</strong> A new AD group used in a file ACL or a share rule must
+import. When the claim contains <code>groups:over-limit</code> (more than 200 imported
+groups), the change reaches Content Services within 24 hours, from your Portal.</li>
+<li><strong>Import scope.</strong> A new AD group used in a file ACL or a share rule must
 be inside Okta's group import scope, or its members do not get the
 access it grants in Content Services.</li>
-<li>
-<strong>Address changes.</strong> If the user host changes, the redirect and
-sign-out addresses and the trusted origin in Step 1 change with it.</li>
+<li><strong>Address changes.</strong> If the deployed File Search base URL changes,
+update both redirect URIs in Step 1. Update the trusted origin only
+if the scheme, host or port changes.</li>
 </ul>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Troubleshooting</h2><a id="filesearch-troubleshooting" class="anchor" aria-label="Permalink: Troubleshooting" href="#filesearch-troubleshooting"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -1302,8 +1327,7 @@ sign-out addresses and the trusted origin in Step 1 change with it.</li>
 <td>Nothing to change</td>
 </tr>
 </tbody>
-</table>
-</div></section>
+</table></div></section>
 <section class="part" id="part-lab">
   <div class="part-tag">Part 3</div>
   <h1>Lab evidence - real sign-ins</h1>
