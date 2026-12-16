@@ -784,7 +784,7 @@ your organization's own Okta address (the org authorization server), which
 every Okta organization has. Okta API Access Management is not needed.</p>
 <p><strong>Okta groups claim.</strong> Step 3 uses the application's <strong>Show legacy
 configuration</strong> settings. This is the name of the claim settings, not
-the Okta engine. <strong>Tested on Okta Identity Engine, not Classic Engine.</strong></p>
+the Okta engine. <strong>Tested on Okta Identity Engine.</strong></p>
 <p><strong>Active Directory integration.</strong> Your Okta organization is connected to
 Active Directory with the Okta AD agent, and:</p>
 <ul>
@@ -822,11 +822,10 @@ connected to the same Active Directory.</p>
 </table>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 1 — Create the application</h2><a id="filesearch-step-1--create-the-application" class="anchor" aria-label="Permalink: Step 1 — Create the application" href="#filesearch-step-1--create-the-application"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The runbook uses <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> for
-sign-in and <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code> for sign-out. Use the
-exact values supplied by the operator if your deployment uses a different
-path. Okta matches the URIs exactly, including the trailing slash on the
-sign-out URI.</p>
+<p>Use the exact sign-in and sign-out redirect URIs supplied by the operator.
+For example, <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> for sign-in
+and <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code> for sign-out. Okta matches the
+URIs exactly, including the trailing slash on the sign-out URI.</p>
 <ol>
 <li><strong>Applications → Applications → Create App Integration.</strong></li>
 <li>Sign-in method: <strong>OIDC - OpenID Connect</strong>. Application type:
@@ -1344,9 +1343,9 @@ if the scheme, host or port changes.</li>
     <figcaption>Okta error page at a real sign-in. Image: <a href="/okta-installation/images/0-custom-server-groups-claim-error.png" target="_blank">0-custom-server-groups-claim-error.png</a></figcaption></figure>
 
   <h2 id="lab-claim">The application's groups claim</h2>
-  <figure><a href="/okta-installation/images/1-app-groups-claim.jpg" target="_blank">
-    <img src="/okta-installation/images/1-app-groups-claim.jpg" alt="Okta application Sign On tab, Group Claims, type Expression, name groups"></a>
-    <figcaption>Application &rarr; Sign On &rarr; Show legacy configuration &rarr; Group Claims. Image: <a href="/okta-installation/images/1-app-groups-claim.jpg" target="_blank">1-app-groups-claim.jpg</a></figcaption></figure>
+  <figure><a href="/okta-installation/images/1-app-groups-claim.png" target="_blank">
+    <img src="/okta-installation/images/1-app-groups-claim.png" alt="Okta Group Claims: Expression type, groups claim, and the saved expression starting with Arrays.isEmpty"></a>
+    <figcaption>Application &rarr; Sign On &rarr; Show legacy configuration &rarr; Group Claims. The saved expression includes the zero-group branch from Part 2, Step 3.</figcaption></figure>
 
   <h2 id="lab-tokens">The ID tokens it produces</h2>
   <p>A user in 3 AD groups (under the limit):</p>

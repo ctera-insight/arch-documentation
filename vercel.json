@@ -6,6 +6,13 @@
       "use": "@vercel/static"
     }
   ],
+  "redirects": [
+    {
+      "source": "/okta-quick-start/:path*",
+      "destination": "/okta-content-services-setup/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/Insight-calculator",
@@ -56,12 +63,12 @@
       "destination": "/okta-installation/index.html"
     },
     {
-      "source": "/okta-quick-start",
-      "destination": "/okta-quick-start/index.html"
+      "source": "/okta-content-services-setup",
+      "destination": "/okta-content-services-setup/index.html"
     },
     {
-      "source": "/okta-quick-start/",
-      "destination": "/okta-quick-start/index.html"
+      "source": "/okta-content-services-setup/",
+      "destination": "/okta-content-services-setup/index.html"
     },
     {
       "source": "/Insight-aws-install-runbook",
