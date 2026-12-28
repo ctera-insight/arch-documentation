@@ -4,7 +4,7 @@
 
 - The site and the tenant run releases without the problems marked **Known issue**.
 - A second person follows this document from start to end, word for word.
-- Every `TO CONFIRM` is settled: the page of Step 5.2, and Step 6.2 as one command.
+- The last `TO CONFIRM` is settled: Step 6.2 as one command.
 
 **Audience:** the engineer who adds a new tenant to a site that is already installed and running. To build the site itself, use [install-aws.md](install-aws.md).
 
@@ -306,13 +306,23 @@ Do this **before** the tenant is created. Without the keys it never becomes heal
 
 The key is stored under the virtual portal's **number**, not its name. The files carry the number, so with the name every file is refused.
 
-`TO CONFIRM`: sign in to the Portal's administration and open this address in the same browser. It lists the `id` and the `name` of each virtual portal:
+Sign in to the Portal's administration and open this address in the same browser. It lists the `id` and the `name` of each virtual portal:
 
 ```text
 https://<portal host>/admin/v2/enterpriseSearch/portalIdentity
 ```
 
-If the page does not open, ask CTERA support for the number. Step 7.4 checks it.
+The browser shows it as plain XML, with a note that the file has no style information. That is normal. Look for your virtual portal's `<name>`; the `<id>` just above it is the number:
+
+```xml
+<virtual_portals>
+  <id>10</id>
+  <name>example-portal</name>
+  <dns_name>example-portal.example.com</dns_name>
+</virtual_portals>
+```
+
+One Portal can hold several virtual portals, each with its own number. If the page does not open, ask CTERA support for the number. Step 7.4 checks it.
 
 > **Known issue, platform releases up to 1.0.29:** the tool also accepts the name and answers `[OK]`. Type the number.
 
