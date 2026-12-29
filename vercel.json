@@ -82,6 +82,14 @@
     {
       "source": "/Insight-aws-install-runbook/",
       "destination": "/Insight-aws-install-runbook/index.html"
+    },
+    {
+      "source": "/Content-services-tenant-runbook",
+      "destination": "/Content-services-tenant-runbook/index.html"
+    },
+    {
+      "source": "/Content-services-tenant-runbook/",
+      "destination": "/Content-services-tenant-runbook/index.html"
     }
   ],
   "headers": [

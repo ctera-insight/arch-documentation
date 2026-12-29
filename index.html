@@ -320,6 +320,12 @@
                 icon: '📘',
                 description: 'Install a CTERA Insight platform site on AWS - the step-by-step runbook with copy-paste commands, prerequisites, certificates and Portal integration.',
                 category: 'Guide'
+            },
+            'Content-services-tenant-runbook': {
+                icon: '🔎',
+                displayName: 'Content Services Tenant Runbook',
+                description: 'Add a Content Services tenant to an existing AWS site - prepare the Portal, network and sign-in, create the tenant, connect the Portal, and prove search and permissions with two users.',
+                category: 'Guide'
             }
         };
 
@@ -376,7 +382,8 @@
                 'Insight-azure-overview',
                 'okta-installation',
                 'okta-content-services-setup',
-                'Insight-aws-install-runbook'
+                'Insight-aws-install-runbook',
+                'Content-services-tenant-runbook'
             ];
 
             return knownApps.map(folderName => ({
