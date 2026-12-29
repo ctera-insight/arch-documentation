@@ -366,7 +366,7 @@ Replace only `<tenant>`. Keep `{geo}` and the quotes: the tenant fills in the re
 
 For a site **with an AI key**, leave out everything from `global:` down.
 
-> **Known issue, tenant releases up to 0.0.47:** a tenant with Content Services only does not switch on the service that loads the files that already exist in the Portal. The two `initial-load-orchestrator` lines do. Without them the Portal says that InsightAI cannot be reached.
+> **Known issue, tenant releases up to 0.0.48:** a tenant with Content Services only does not switch on the service that loads the files that already exist in the Portal. The two `initial-load-orchestrator` lines do. Without them the Portal says that InsightAI cannot be reached.
 
 ### Step 6.2 — Create it
 
@@ -392,7 +392,7 @@ tenant <tenant>: PASS
 
 `[WARN]` rows about missing data are normal: the Portal is not connected yet.
 
-> **Known issue, tenant releases up to 0.0.47:** the apply of a tenant with Content Services only ends with `FAIL`, and the only failed resource is the route `<tenant>-ui`, with `insight-ui not found`. The search works anyway. If that is the only failure and `https://<user host>/<tenant>/search/` opens, continue. Any other failure: stop and go to Part 9.
+> **Known issue, tenant releases up to 0.0.48:** the apply of a tenant with Content Services only ends with `FAIL`, and the only failed resource is the route `<tenant>-ui`, with `insight-ui not found`. The search works anyway. If that is the only failure and `https://<user host>/<tenant>/search/` opens, continue. Any other failure: stop and go to Part 9.
 
 ### Step 6.3 — When you change the file later
 
@@ -486,7 +486,7 @@ cteraops tenant verify --name <tenant>
 
 **Check:** `tenant <tenant>: PASS`, and the row `cs-extraction` does not speak of files without DirectIO keys.
 
-> **Known issue, tenant releases up to 0.0.47:** with the known `FAIL` of Step 6.2, `indices` and `index-templates` fail too, only because of the chat history index. Any other failure is real.
+> **Known issue, tenant releases up to 0.0.48:** with the known `FAIL` of Step 6.2, `indices` and `index-templates` fail too, only because of the chat history index. Any other failure is real.
 
 ### Step 8.2 — Two real users
 
