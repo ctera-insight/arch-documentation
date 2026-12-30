@@ -394,6 +394,8 @@ tenant <tenant>: PASS
 
 > **Known issue, tenant releases up to 0.0.48:** the apply of a tenant with Content Services only ends with `FAIL`, and the only failed resource is the route `<tenant>-ui`, with `insight-ui not found`. The search works anyway. If that is the only failure and `https://<user host>/<tenant>/search/` opens, continue. Any other failure: stop and go to Part 9.
 
+> **Do not run `tenant accept`, `tenant reset` or `tenant wipe` on this tenant.** `accept` looks like the next step, but it is a test that ends by wiping the tenant, and it does not work yet for a tenant with Content Services only. `reset` and `wipe` delete the tenant's data. Part 8 is the proof that your tenant works.
+
 ### Step 6.3 — When you change the file later
 
 Get the current file first: the tool adds settings to it. It never overwrites a file, so move your own away before.
@@ -547,6 +549,7 @@ Read the last lines before you run anything again.
 | `AADSTS50011` at sign-in | An address is missing in the application (Part 4) |
 | `AADSTS9002326` at sign-in | The addresses were added as Web, not as single-page application |
 | The sign-in works, but nothing is found | The first load is not finished, or the directory is synchronized from another Active Directory (Part 4) |
+| You want to start again with an empty tenant, or to remove it | Ask CTERA support first. Do not run `tenant reset`, `tenant wipe` or `tenant delete` on your own |
 
 For anything else, run this, make sure that the report holds no secret, and send it to CTERA support with the exact command and its last lines:
 
@@ -560,5 +563,6 @@ cteraops diagnose
 
 - Never change the cluster by hand: the platform puts it back.
 - Never run `cteraops up` for a tenant problem. It is the installation command.
+- Never run `tenant accept`, `tenant reset` or `tenant wipe` on this tenant (Step 6.2). To empty or remove the tenant, ask CTERA support first.
 - Only a ceremony-group member runs `tenant secret` and `tenant portal-keys`. If a key was shown somewhere, replace it.
 - Keep the site folder private and backed up. Never put it in Git.
