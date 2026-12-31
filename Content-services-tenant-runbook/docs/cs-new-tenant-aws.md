@@ -4,7 +4,7 @@
 
 - The site and the tenant run releases without the problems marked **Known issue**.
 - A second person follows this document from start to end, word for word.
-- The last `TO CONFIRM` is settled: Step 6.2 as one command.
+- The last `TO CONFIRM`s are settled: Step 6.2 as one command, and removing a tenant (Part 9).
 
 **Audience:** the engineer who adds a new tenant to a site that is already installed and running. To build the site itself, use [install-aws.md](install-aws.md).
 
@@ -394,6 +394,8 @@ tenant <tenant>: PASS
 
 > **Known issue, tenant releases up to 0.0.48:** the apply of a tenant with Content Services only ends with `FAIL`, and the only failed resource is the route `<tenant>-ui`, with `insight-ui not found`. The search works anyway. If that is the only failure and `https://<user host>/<tenant>/search/` opens, continue. Any other failure: stop and go to Part 9.
 
+> **Do not run `tenant accept` on this tenant.** It looks like the next step, but it is a test that ends by wiping the tenant, and it does not work yet for a tenant with Content Services only. Part 8 is the proof that your tenant works.
+
 ### Step 6.3 — When you change the file later
 
 Get the current file first: the tool adds settings to it. It never overwrites a file, so move your own away before.
@@ -547,12 +549,41 @@ Read the last lines before you run anything again.
 | `AADSTS50011` at sign-in | An address is missing in the application (Part 4) |
 | `AADSTS9002326` at sign-in | The addresses were added as Web, not as single-page application |
 | The sign-in works, but nothing is found | The first load is not finished, or the directory is synchronized from another Active Directory (Part 4) |
+| You want to start again with an empty tenant, or to remove it | *Remove a tenant*, below |
 
 For anything else, run this, make sure that the report holds no secret, and send it to CTERA support with the exact command and its last lines:
 
 ```
-cteraops diagnose
+cteraops verify-platform
 ```
+
+### Remove a tenant
+
+For a tenant that you no longer need, for example a test tenant that costs money. **This deletes the tenant's data and its backups, and cannot be undone.** The files in the Portal are not touched.
+
+It takes tenant release 0.0.51 or newer, on a platform release newer than 1.0.30. On an older one, ask CTERA support first.
+
+`TO CONFIRM` on a tenant with Content Services only, with the way to disconnect it in the Portal.
+
+1. The Portal administrator disconnects this tenant in the Portal (the page of Step 7.3), so that no new files arrive.
+2. The installer wipes the tenant. The command runs with the site's admin role and asks you to type the tenant's name:
+
+   ```
+   cteraops tenant wipe --name <tenant>
+   ```
+
+   **Check:** `tenant <tenant>: wipe PASS`. Anything else: do not go on. Send the output to CTERA support.
+3. Delete it. **This command does not ask for the name, and does not check that the wipe ran.** Read the name twice:
+
+   ```
+   cteraops login
+   cteraops tenant delete --name <tenant> --purged
+   ```
+
+   **Check:** `its Application is gone`. If it says `is not gone yet`, wait and run the same command again. If it says so a second time, send the output to CTERA support.
+4. The sign-in application (Part 4) and the Portal's keys (Part 5) stay. Their owners remove the application and revoke the keys.
+
+To keep the tenant and only empty it, ask CTERA support first: `tenant reset` deletes the data too, and refuses a tenant that runs notebooks.
 
 ---
 
@@ -560,5 +591,7 @@ cteraops diagnose
 
 - Never change the cluster by hand: the platform puts it back.
 - Never run `cteraops up` for a tenant problem. It is the installation command.
+- Never run `tenant accept` on this tenant (Step 6.2).
+- `tenant wipe`, `tenant reset` and `tenant delete` destroy a tenant's data. Run them only to remove a tenant (Part 9), never on a tenant that people use.
 - Only a ceremony-group member runs `tenant secret` and `tenant portal-keys`. If a key was shown somewhere, replace it.
 - Keep the site folder private and backed up. Never put it in Git.
