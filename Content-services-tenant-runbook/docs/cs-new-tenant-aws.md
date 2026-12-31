@@ -554,7 +554,7 @@ Read the last lines before you run anything again.
 For anything else, run this, make sure that the report holds no secret, and send it to CTERA support with the exact command and its last lines:
 
 ```
-cteraops diagnose
+cteraops verify-platform
 ```
 
 ### Remove a tenant
